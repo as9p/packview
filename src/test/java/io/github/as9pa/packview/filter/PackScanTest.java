@@ -111,4 +111,48 @@ public class PackScanTest {
         assertNotNull("sword texture present", seenAtResolution.get().sword);
         assertNull("no armor textures", seenAtResolution.get().armor);
     }
+
+    @Test
+    public void packThatCouldNotBeOpenedIsScannedAgainNextTime() throws Exception {
+        // Named "32x", so only the colors need the zip opened.
+        for (String name : new String[] {"half.zip", "half 32x.zip"}) {
+            File pack = new File(tmp.getRoot(), name);
+            byte[] whole = java.nio.file.Files.readAllBytes(stonePack("whole.zip", 16).toPath());
+            byte[] half = java.util.Arrays.copyOf(whole, whole.length);
+            java.util.Arrays.fill(half, whole.length / 2, whole.length, (byte) 0);
+            TestPacks.write(pack, half);
+            assertTrue(pack.setLastModified(1_600_000_000_000L));
+            String key = PackCache.key(pack);
+            await(pack);
+            assertNull(name, onceFlushed("after-" + name).lookup(key));
+        }
+    }
+
+    @Test
+    public void folderPackIsReadAgainEachTime() throws Exception {
+        File folder = new File(tmp.getRoot(), "folder");
+        File stone = new File(folder, "assets/minecraft/textures/blocks/stone.png");
+        TestPacks.write(stone, TestPacks.png(16, 16));
+        assertTrue(folder.setLastModified(1_600_000_000_000L));
+        assertEquals(PackResolution.textures(16), await(folder));
+        TestPacks.write(stone, TestPacks.png(64, 64));
+        assertTrue(folder.setLastModified(1_600_000_000_000L));
+        assertEquals(PackResolution.textures(64), await(folder));
+    }
+
+    /** Scans one more good pack and returns the cache as written once that pack is in it. */
+    private PackCache onceFlushed(String name) throws Exception {
+        File good = stonePack(name.replace("32x", ""), 16);
+        await(good);
+        File json = new File(cacheDir, "packs.json");
+        long deadline = System.currentTimeMillis() + 10000;
+        while (System.currentTimeMillis() < deadline) {
+            PackCache written = new PackCache(json);
+            if (written.lookup(PackCache.key(good)) != null) {
+                return written;
+            }
+            Thread.sleep(50);
+        }
+        throw new AssertionError("packs.json not written within 10 s");
+    }
 }

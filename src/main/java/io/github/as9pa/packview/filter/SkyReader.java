@@ -68,7 +68,8 @@ public final class SkyReader {
                     return out;
                 }
             }
-        } catch (IOException e) {
+        } catch (IOException | IllegalArgumentException e) {
+            // Java 8 throws the latter for an entry name that is not UTF-8.
             Log.LOG.debug("packview: sky read failed for {}: {}", pack.getName(), e.toString());
         }
         return Collections.emptyList();

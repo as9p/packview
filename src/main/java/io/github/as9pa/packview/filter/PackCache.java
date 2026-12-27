@@ -21,11 +21,11 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * On-disk memory of scanned pack resolutions and colors, keyed by file name, size and modification time.
+ * On-disk memory of scanned zip packs' resolutions and colors, keyed by file name, size and modification time.
  * Thread-safe; loaded lazily on first use; never throws into the caller.
  */
 public final class PackCache {
-    public static final int FORMAT_VERSION = 5;
+    public static final int FORMAT_VERSION = 6;
 
     private final File file;
     private final Map<String, Entry> entries = new HashMap<>();
