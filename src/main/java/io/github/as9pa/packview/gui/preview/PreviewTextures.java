@@ -17,16 +17,15 @@ import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import javax.imageio.ImageIO;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.IResourcePack;
 import net.minecraft.util.ResourceLocation;
 
 /**
- * Player preview models per pack. Loading runs on a single background thread: the {@link ModelSpec} textures and a
- * shrunk sky first, then the sky again at full size as a later task so other packs are not held up behind it. GL
+ * Player preview models per pack. Loading runs on a single background thread, the last hovered pack first
+ * ({@link LoadOrder}): the {@link ModelSpec} textures and a shrunk sky, then the sky again at full size as a later task
+ * so other packs are not held up behind it. GL
  * uploads happen lazily in {@link PackModel} on the client thread. All public methods are client thread only.
  */
 public final class PreviewTextures {
@@ -37,7 +36,7 @@ public final class PreviewTextures {
     static final int SKY_FULL_WIDTH = 1536;
     private static final String TEXTURES = "textures/";
 
-    private static final ExecutorService LOADER = Executors.newSingleThreadExecutor(r -> {
+    private static final LoadOrder LOADER = new LoadOrder(r -> {
         Thread t = new Thread(r, "packview-model");
         t.setDaemon(true);
         return t;
@@ -70,7 +69,7 @@ public final class PreviewTextures {
             CACHE.put(pack, slot);
             evict();
             Slot target = slot;
-            LOADER.execute(() -> load(pack, fallback, target));
+            LOADER.add(LoadOrder.Kind.PACK, () -> load(pack, fallback, target));
             return null;
         }
         return slot.model;
@@ -101,7 +100,7 @@ public final class PreviewTextures {
             defaults = new Slot();
             Slot target = defaults;
             IResourcePack defaultPack = Minecraft.getMinecraft().getResourcePackRepository().rprDefaultResourcePack;
-            LOADER.execute(() -> loadDefaults(defaultPack, target));
+            LOADER.add(LoadOrder.Kind.VANILLA, () -> loadDefaults(defaultPack, target));
         }
         return defaults;
     }
@@ -122,7 +121,7 @@ public final class PreviewTextures {
         }
     }
 
-    /** Loader thread. The vanilla model is queued first, so {@code fallback.model} is set by the time this runs. */
+    /** Loader thread. The vanilla model goes before every pack, so {@code fallback.model} is set by then. */
     private static void load(File pack, Slot fallback, Slot slot) {
         if (slot.dropped) {
             return;
@@ -156,7 +155,7 @@ public final class PreviewTextures {
         }
         if (any) {
             PackModel target = model;
-            LOADER.execute(() -> loadFullSky(pack, slot, target, sky, shrunk));
+            LOADER.add(LoadOrder.Kind.FULL_SKY, () -> loadFullSky(pack, slot, target, sky, shrunk));
         }
     }
 
