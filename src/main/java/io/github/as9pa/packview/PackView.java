@@ -10,8 +10,8 @@ import net.minecraftforge.fml.common.event.FMLInitializationEvent;
         acceptedMinecraftVersions = "[1.8.9]", guiFactory = "io.github.as9pa.packview.gui.SettingsGuiFactory")
 public class PackView {
     public static final String MODID = "packview";
-    /** Keep in step with gradle.properties. */
-    public static final String VERSION = "0.4.0";
+    /** Keep in step with gradle.properties; VersionTest checks it. */
+    public static final String VERSION = "0.5.0";
 
     @Mod.EventHandler
     public void init(FMLInitializationEvent event) {
