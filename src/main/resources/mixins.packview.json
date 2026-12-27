@@ -12,6 +12,7 @@
     "MixinGuiResourcePackList",
     "MixinGuiScreenResourcePacks",
     "MixinResourcePackListEntry",
+    "GuiSlotAccessor",
     "MixinGuiSlot",
     "MixinMinecraft",
     "TextureManagerAccessor",

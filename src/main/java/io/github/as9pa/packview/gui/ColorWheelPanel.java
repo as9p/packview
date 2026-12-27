@@ -177,6 +177,11 @@ public final class ColorWheelPanel {
         return true;
     }
 
+    /** True after a press on the wheel, until the next click. */
+    boolean dragging() {
+        return dragging;
+    }
+
     private void pick(double ox, double oy) {
         double[] hl = ColorMath.pixelToPick(ox, oy);
         if (hl == null) {

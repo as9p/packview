@@ -16,9 +16,11 @@ import net.minecraft.client.gui.GuiResourcePackSelected;
 import net.minecraft.client.gui.GuiResourcePackSelected;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.GuiScreenResourcePacks;
+import net.minecraft.client.gui.GuiSlot;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.resources.ResourcePackListEntry;
 import org.lwjgl.input.Keyboard;
+import org.lwjgl.input.Mouse;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -108,25 +110,43 @@ public abstract class MixinGuiScreenResourcePacks extends GuiScreen {
         }
     }
 
-    // While the color popup is under the mouse, the lists below get no mouse position, so no row hovers.
+    // While the color popup is under the mouse, the lists below get no mouse position, so no row hovers. The same while
+    // the model or the wheel is dragged: vanilla's lists scroll on any held left button over them, also when the press
+    // began elsewhere.
 
     @Redirect(method = "drawScreen", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/gui/GuiResourcePackAvailable;drawScreen(IIF)V"))
     private void packview$drawAvailable(GuiResourcePackAvailable list, int mouseX, int mouseY, float partialTicks) {
-        boolean hidden = packview$popupUnder(mouseX, mouseY);
+        boolean hidden = packview$popupUnder(mouseX, mouseY) || packview$dragging(list);
         list.drawScreen(hidden ? -1 : mouseX, hidden ? -1 : mouseY, partialTicks);
     }
 
     @Redirect(method = "drawScreen", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/gui/GuiResourcePackSelected;drawScreen(IIF)V"))
     private void packview$drawSelected(GuiResourcePackSelected list, int mouseX, int mouseY, float partialTicks) {
-        boolean hidden = packview$popupUnder(mouseX, mouseY);
+        boolean hidden = packview$popupUnder(mouseX, mouseY) || packview$dragging(list);
         list.drawScreen(hidden ? -1 : mouseX, hidden ? -1 : mouseY, partialTicks);
     }
 
     @Unique
     private boolean packview$popupUnder(int mouseX, int mouseY) {
         return packview$toolbar != null && packview$toolbar.popupUnder(mouseX, mouseY);
+    }
+
+    /**
+     * True while the model or the wheel is dragged. The button is asked too, as a release outside the window never
+     * reaches the screen. The list may have taken the press as its own and will not see the release, so its drag ends
+     * here; else the next click would scroll it by the whole distance.
+     */
+    @Unique
+    private boolean packview$dragging(GuiSlot list) {
+        boolean dragging = Mouse.isButtonDown(0)
+                && (packview$playerPreview != null && packview$playerPreview.pressed()
+                || packview$toolbar != null && packview$toolbar.draggingWheel());
+        if (dragging) {
+            ((GuiSlotAccessor) list).packview$setInitialClickY(-1);
+        }
+        return dragging;
     }
 
     @Inject(method = "drawScreen", at = @At("RETURN"))

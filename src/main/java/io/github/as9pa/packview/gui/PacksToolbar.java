@@ -480,6 +480,11 @@ public final class PacksToolbar {
         return popupOpen && panel.isMouseOver(mouseX, mouseY);
     }
 
+    /** True after a press on the wheel, until the next click; ask the mouse whether the button is still down. */
+    public boolean draggingWheel() {
+        return panelShown() && panel.dragging();
+    }
+
     private boolean panelShown() {
         return panel != null && (colorChip == null || popupOpen);
     }
