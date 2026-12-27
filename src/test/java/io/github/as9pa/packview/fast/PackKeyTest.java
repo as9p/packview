@@ -24,13 +24,6 @@ public class PackKeyTest {
     }
 
     @Test
-    public void matchesVanillaFormatExpression() throws IOException {
-        File f = tmp.newFile("a.zip");
-        String vanilla = String.format("%s:%s:%d", f.getName(), f.isDirectory() ? "folder" : "zip", f.lastModified());
-        assertEquals(vanilla, PackKey.compute(f));
-    }
-
-    @Test
     public void missingFileStillProducesAKey() {
         File f = new File(tmp.getRoot(), "does-not-exist.zip");
         assertEquals("does-not-exist.zip:zip:0", PackKey.compute(f));

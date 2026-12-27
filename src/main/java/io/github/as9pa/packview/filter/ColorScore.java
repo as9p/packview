@@ -1,9 +1,5 @@
 package io.github.as9pa.packview.filter;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-
 /** Scores color features against a wheel pick (hue degrees, lightness). Pure math, no Minecraft classes. */
 public final class ColorScore {
     public static final double SIGMA = 22;
@@ -12,7 +8,6 @@ public final class ColorScore {
     public static final double BASE_THRESHOLD = 0.2;
     public static final double DARK_THRESHOLD = 0.7;
     public static final double WHITE_THRESHOLD = 0.3;
-    public static final int FALLBACK_COUNT = 10;
 
     private static final double[] LIGHT_CENTERS = {0.25, 0.5, 0.75};
 
@@ -59,28 +54,6 @@ public final class ColorScore {
         double s = score(sword != null ? sword : defaultSword, hue, l);
         double a = score(armor != null ? armor : defaultArmor, hue, l);
         return Math.max(s, a);
-    }
-
-    /**
-     * Indices (ascending) of the packs to show: every score at or above {@link #threshold(double)};
-     * if none is close, the top {@link #FALLBACK_COUNT} by score.
-     */
-    public static List<Integer> shownIndices(List<Double> scores, double l) {
-        double t = threshold(l);
-        List<Integer> shown = new ArrayList<Integer>();
-        for (int i = 0; i < scores.size(); i++) {
-            if (scores.get(i) >= t) shown.add(i);
-        }
-        if (!shown.isEmpty()) return shown;
-        List<Integer> order = new ArrayList<Integer>();
-        for (int i = 0; i < scores.size(); i++) order.add(i);
-        Collections.sort(order, (x, y) -> {
-            int c = Double.compare(scores.get(y), scores.get(x));
-            return c != 0 ? c : Integer.compare(x, y);
-        });
-        List<Integer> top = new ArrayList<Integer>(order.subList(0, Math.min(FALLBACK_COUNT, order.size())));
-        Collections.sort(top);
-        return top;
     }
 
     /** Shortest distance between two hue angles in degrees, in [0, 180]. */

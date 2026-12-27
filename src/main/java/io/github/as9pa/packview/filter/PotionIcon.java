@@ -46,7 +46,7 @@ public final class PotionIcon {
     }
 
     /** Multiplies each pixel's color channels by {@code rgb} like a GL color tint, rounded; alpha is kept. */
-    static void tint(int[] argb, int rgb) {
+    public static void tint(int[] argb, int rgb) {
         int tr = (rgb >> 16) & 0xFF;
         int tg = (rgb >> 8) & 0xFF;
         int tb = rgb & 0xFF;

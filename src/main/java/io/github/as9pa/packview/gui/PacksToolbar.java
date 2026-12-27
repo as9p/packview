@@ -290,13 +290,13 @@ public final class PacksToolbar {
     private void buildTree(boolean[] matched, boolean[] favorite) {
         List<PackTree.Item> items = new ArrayList<>(source.size() + selected.size());
         for (int i = 0; i < source.size(); i++) {
-            items.add(new PackTree.Item(relPathOf(source.get(i)), matched[i], 0, false, favorite[i]));
+            items.add(new PackTree.Item(relPathOf(source.get(i)), matched[i], false, favorite[i]));
         }
         for (ResourcePackListEntry entry : selected) {
-            items.add(new PackTree.Item(relPathOf(entry), false, 0, true));
+            items.add(new PackTree.Item(relPathOf(entry), false, true));
         }
         shownOpen.clear();
-        for (PackTree.Row row : PackTree.build(items, folders.openFolders(), false)) {
+        for (PackTree.Row row : PackTree.build(items, folders.openFolders())) {
             if (row instanceof PackTree.Folder) {
                 PackTree.Folder folder = (PackTree.Folder) row;
                 FolderRowEntry entry = folderRow(folder.path);

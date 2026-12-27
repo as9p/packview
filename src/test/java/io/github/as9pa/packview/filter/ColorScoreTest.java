@@ -1,11 +1,7 @@
 package io.github.as9pa.packview.filter;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
 import org.junit.Test;
 
 public class ColorScoreTest {
@@ -71,20 +67,5 @@ public class ColorScoreTest {
         assertEquals(1.0, ColorScore.packScore(null, blue, red, blue, 5, 0.5), EPS);
         assertEquals(ColorScore.score(blue, 5, 0.5), ColorScore.packScore(null, null, blue, blue, 5, 0.5), EPS);
         assertEquals(0.0, ColorScore.packScore(null, null, null, null, 5, 0.5), EPS);
-    }
-
-    @Test
-    public void shownIndicesKeepsCloseOnes() {
-        List<Double> scores = Arrays.asList(0.1, 0.5, 0.2, 0.05);
-        assertEquals(Arrays.asList(1, 2), ColorScore.shownIndices(scores, 0.5));
-    }
-
-    @Test
-    public void shownIndicesFallsBackToTopTen() {
-        List<Double> scores = new ArrayList<Double>();
-        for (int i = 0; i < 15; i++) scores.add(i / 100.0);
-        assertEquals(Arrays.asList(5, 6, 7, 8, 9, 10, 11, 12, 13, 14), ColorScore.shownIndices(scores, 0.5));
-        assertEquals(Arrays.asList(0, 1), ColorScore.shownIndices(Arrays.asList(0.0, 0.1), 0.5));
-        assertTrue(ColorScore.shownIndices(new ArrayList<Double>(), 0.5).isEmpty());
     }
 }

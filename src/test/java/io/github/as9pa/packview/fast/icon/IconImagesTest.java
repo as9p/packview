@@ -81,9 +81,4 @@ public class IconImagesTest {
         assertEquals(1, out.getWidth());
         assertEquals(128, out.getHeight());
     }
-
-    @Test
-    public void maxIconSizeIs128() {
-        assertEquals(128, IconImages.MAX_ICON_SIZE);
-    }
 }

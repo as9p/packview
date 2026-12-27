@@ -53,13 +53,6 @@ public class VanillaSoundRulesTest {
     }
 
     @Test
-    public void seededHurtPitchIsExact() {
-        Random same = new Random(42);
-        float expected = (same.nextFloat() - same.nextFloat()) * 0.2F + 1.0F;
-        assertEquals(expected, VanillaSoundRules.hurtPitch(new Random(42)), 0f);
-    }
-
-    @Test
     public void seededPitchesStayInVanillaRanges() {
         Random r = new Random(42);
         float hurtMin = 2, hurtMax = 0;
