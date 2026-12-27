@@ -19,6 +19,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.concurrent.CountDownLatch;
 import java.util.function.Function;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
@@ -371,6 +372,30 @@ public class PreviewSoundsTest {
         s.close();
         s.play(PreviewSound.HURT, 1f, 1f);
         assertEquals("two", out.lastBytes());
+    }
+
+    @Test(timeout = 10000)
+    public void aReadStuckBehindAnotherPackIsNotWaitedFor() throws Exception {
+        CountDownLatch started = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        PreviewSounds.READER.execute(() -> {
+            started.countDown();
+            try {
+                release.await();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        });
+        try {
+            started.await();
+            PreviewSounds s = sounds();
+            s.setPack(zip("behind.zip", HIT1, "behind"));
+            ticks(s, PreviewSounds.SETTLE_TICKS);
+            s.play(PreviewSound.HURT, 1f, 1f);
+            assertEquals("behind", out.lastBytes());
+        } finally {
+            release.countDown();
+        }
     }
 
     @Test

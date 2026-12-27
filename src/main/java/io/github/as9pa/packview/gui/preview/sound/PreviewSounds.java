@@ -40,7 +40,7 @@ public final class PreviewSounds {
     static final int SETTLE_TICKS = 5;
 
     /** Reads packs ahead. Its thread ends after a while without work. */
-    private static final ThreadPoolExecutor READER = reader();
+    static final ThreadPoolExecutor READER = reader();
     private static final String VANILLA_PREFIX = "po_vanilla_";
     /** Every sound path the preview can play, read in one pass when a pack is first played. */
     private static final List<String> ALL_PATHS = allPaths();
@@ -68,7 +68,7 @@ public final class PreviewSounds {
     /** The pack being read ahead, or read and not yet played, and its key; null when there is none. */
     private Future<PackSounds> ahead;
     private String aheadKey;
-    /** Zip files opened so far, for tests. */
+    /** Zip reads asked for so far, for tests. */
     int zipOpens;
 
     /** {@code vanilla} reads a pack-relative path from the default resource pack, null when absent. */
@@ -147,7 +147,10 @@ public final class PreviewSounds {
         aheadKey = null;
     }
 
-    /** The current pack's sounds read ahead, waiting for a read under way; null when it was not read ahead. */
+    /**
+     * The current pack's sounds read ahead, waiting for a read under way. Null when it was not read ahead, or when that
+     * read still waits behind another pack's: the caller then reads the pack itself, which is sooner.
+     */
     private PackSounds takeAhead() {
         if (!packKey.equals(aheadKey)) {
             return null;
@@ -155,6 +158,9 @@ public final class PreviewSounds {
         Future<PackSounds> done = ahead;
         ahead = null;
         aheadKey = null;
+        if (READER.getQueue().remove(done)) {
+            return null;
+        }
         try {
             return done.get();
         } catch (InterruptedException e) {
