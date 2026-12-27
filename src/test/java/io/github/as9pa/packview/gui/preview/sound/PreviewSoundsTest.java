@@ -323,6 +323,56 @@ public class PreviewSoundsTest {
         assertTrue(vanillaReads.isEmpty());
     }
 
+    private static void ticks(PreviewSounds s, int n) {
+        for (int i = 0; i < n; i++) {
+            s.tick();
+        }
+    }
+
+    @Test
+    public void readsAPackAheadOnceItStaysChosen() throws Exception {
+        PreviewSounds s = sounds();
+        File a = zip("ahead.zip", HIT1, "pack-hit1", BOW, "pack-bow");
+        s.setPack(a);
+        ticks(s, PreviewSounds.SETTLE_TICKS - 1);
+        assertEquals(0, s.zipOpens);
+        ticks(s, 20);
+        assertEquals("read once", 1, s.zipOpens);
+        assertTrue(out.ids.isEmpty());
+
+        s.play(PreviewSound.HURT, 1f, 1f);
+        s.play(PreviewSound.BOW, 1f, 1f);
+        ticks(s, 20);
+        assertEquals(Arrays.asList("pack-hit1", "pack-bow"), out.bytes);
+        assertEquals("playing did not read it again", 1, s.zipOpens);
+    }
+
+    @Test
+    public void passedAndMutedPacksAreNotReadAhead() throws Exception {
+        PreviewSounds s = sounds();
+        for (int i = 0; i < 5; i++) {
+            s.setPack(zip("passed" + i + ".zip", HIT1, "x"));
+            ticks(s, PreviewSounds.SETTLE_TICKS - 1);
+        }
+        s.setEnabled(false);
+        ticks(s, 20);
+        assertEquals(0, s.zipOpens);
+    }
+
+    @Test
+    public void aPackReadAheadIsNotPlayedForAnother() throws Exception {
+        PreviewSounds s = sounds();
+        s.setPack(zip("one.zip", HIT1, "one"));
+        ticks(s, PreviewSounds.SETTLE_TICKS);
+        s.setPack(zip("two.zip", HIT1, "two"));
+        s.play(PreviewSound.HURT, 1f, 1f);
+        assertEquals("two", out.lastBytes());
+
+        s.close();
+        s.play(PreviewSound.HURT, 1f, 1f);
+        assertEquals("two", out.lastBytes());
+    }
+
     @Test
     public void closeUnloadsEachPlayedClipOnceAndClearsTheCache() throws Exception {
         vanillaFiles.put(HIT2, ogg("vanilla-hit2"));
