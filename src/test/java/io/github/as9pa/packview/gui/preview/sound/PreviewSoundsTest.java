@@ -340,6 +340,7 @@ public class PreviewSoundsTest {
         ticks(s, 20);
         assertEquals("read once", 1, s.zipOpens);
         assertTrue(out.ids.isEmpty());
+        PreviewSounds.READER.submit(() -> { }).get();   // the read is done, so it is not taken back
 
         s.play(PreviewSound.HURT, 1f, 1f);
         s.play(PreviewSound.BOW, 1f, 1f);
