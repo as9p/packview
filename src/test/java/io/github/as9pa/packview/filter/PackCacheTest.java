@@ -183,9 +183,9 @@ public class PackCacheTest {
     }
 
     @Test
-    public void version4FileIsIgnored() throws IOException {
-        TestPacks.write(json(), "{\"version\":4,\"packs\":{\"a.zip:1:1\":{\"res\":16,\"kind\":\"TEXTURES\"}}}".getBytes("UTF-8"));
-        assertEquals(5, PackCache.FORMAT_VERSION);
+    public void version5FileIsIgnored() throws IOException {
+        TestPacks.write(json(), "{\"version\":5,\"packs\":{\"a.zip:1:1\":{\"res\":16,\"kind\":\"TEXTURES\"}}}".getBytes("UTF-8"));
+        assertEquals(6, PackCache.FORMAT_VERSION);
         assertNull(new PackCache(json()).lookup("a.zip:1:1"));
     }
 

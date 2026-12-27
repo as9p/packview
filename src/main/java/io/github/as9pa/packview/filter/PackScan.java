@@ -10,6 +10,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Queues one resolution and color scan per pack on a small background pool: cache hit, or scan then write-through.
+ * Never cached: a folder pack, as editing a file inside does not change the folder's own size and time, and a pack that
+ * could not be opened, as it may only have been still downloading.
  * The cache file is flushed by a task queued behind the scans, so a cold start writes it a few times at most.
  */
 public final class PackScan {
@@ -43,18 +45,23 @@ public final class PackScan {
                 PackResolution r;
                 PackColors colors;
                 try {
-                    String key = PackCache.key(pack);
-                    PackCache.Entry hit = c.lookupEntry(key);
+                    String key = pack.isDirectory() ? null : PackCache.key(pack);
+                    PackCache.Entry hit = key == null ? null : c.lookupEntry(key);
                     if (hit != null) {
                         r = hit.resolution;
                         colors = hit.colors;
                     } else {
-                        r = ResolutionScanner.scan(pack);
-                        colors = ColorScanner.scan(pack);
-                        c.put(key, r, colors);
-                        scheduleFlush(c);
+                        r = ResolutionScanner.scanOrNull(pack);
+                        colors = colors(pack);
+                        if (key != null && r != null && colors != null) {
+                            c.put(key, r, colors);
+                            scheduleFlush(c);
+                        }
+                        r = r == null ? PackResolution.UNKNOWN : r;
+                        colors = colors == null ? PackColors.NONE : colors;
                     }
-                } catch (RuntimeException e) {
+                } catch (RuntimeException | OutOfMemoryError e) {
+                    // The color filter waits for every pack, so a failed one must report too.
                     Log.LOG.debug("packview: scan failed for {}: {}", pack.getName(), e.toString());
                     r = PackResolution.UNKNOWN;
                     colors = PackColors.NONE;
@@ -64,6 +71,16 @@ public final class PackScan {
                 sink.acceptResolution(r);
             }
         });
+    }
+
+    /** Null when they could not be read; one huge texture must not cost the pack its resolution as well. */
+    private static PackColors colors(File pack) {
+        try {
+            return ColorScanner.scanOrNull(pack);
+        } catch (OutOfMemoryError e) {
+            Log.LOG.debug("packview: color scan ran out of memory for {}", pack.getName());
+            return null;
+        }
     }
 
     private static void scheduleFlush(final PackCache c) {

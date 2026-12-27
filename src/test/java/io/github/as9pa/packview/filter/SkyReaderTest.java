@@ -183,4 +183,16 @@ public class SkyReaderTest {
     private static byte[] props(String text) {
         return text.getBytes(StandardCharsets.ISO_8859_1);
     }
+
+    /** Java 8's ZipFile throws IllegalArgumentException, not IOException, when it lists such an entry. */
+    @Test
+    public void zipWithANameThatIsNotUtf8HasNoSky() throws java.io.IOException {
+        File zip = new File(tmp.getRoot(), "latin1.zip");
+        try (java.util.zip.ZipOutputStream out = new java.util.zip.ZipOutputStream(
+                new java.io.FileOutputStream(zip), StandardCharsets.ISO_8859_1)) {
+            out.putNextEntry(new java.util.zip.ZipEntry("caf\u00e9.txt"));
+            out.closeEntry();
+        }
+        assertTrue(SkyReader.layers(zip).isEmpty());
+    }
 }

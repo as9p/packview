@@ -37,6 +37,12 @@ public final class ColorScanner {
 
     /** Never throws. {@link PackColors#NONE} when the pack cannot be opened. */
     public static PackColors scan(final File pack) {
+        PackColors colors = scanOrNull(pack);
+        return colors == null ? PackColors.NONE : colors;
+    }
+
+    /** Like {@link #scan} but null when the pack cannot be opened. */
+    static PackColors scanOrNull(final File pack) {
         try {
             if (pack.isDirectory()) {
                 return scan(path -> {
@@ -52,7 +58,7 @@ public final class ColorScanner {
                 });
             }
             if (!pack.isFile()) {
-                return PackColors.NONE;
+                return null;
             }
             try (ZipFile zip = new ZipFile(pack)) {
                 return scan(path -> {
@@ -69,7 +75,7 @@ public final class ColorScanner {
             }
         } catch (IOException | RuntimeException e) {
             Log.LOG.debug("packview: could not read colors of {}: {}", pack.getName(), e.toString());
-            return PackColors.NONE;
+            return null;
         }
     }
 

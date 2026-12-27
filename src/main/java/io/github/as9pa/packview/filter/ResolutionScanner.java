@@ -69,6 +69,12 @@ public final class ResolutionScanner {
 
     /** Never throws. UNKNOWN when the pack cannot be opened. */
     public static PackResolution scan(File pack) {
+        PackResolution r = scanOrNull(pack);
+        return r == null ? PackResolution.UNKNOWN : r;
+    }
+
+    /** Like {@link #scan} but null when the pack had to be opened and could not be. */
+    static PackResolution scanOrNull(File pack) {
         // Vanilla shows the file or folder name as the pack's name.
         if (NameResolution.isOverlay(pack.getName())) {
             return PackResolution.OVERLAY;
@@ -121,7 +127,7 @@ public final class ResolutionScanner {
             }
         } catch (IOException | RuntimeException e) {
             Log.LOG.debug("packview: could not scan {}: {}", pack.getName(), e.toString());
-            return PackResolution.UNKNOWN;
+            return null;
         }
     }
 

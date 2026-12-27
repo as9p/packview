@@ -147,7 +147,7 @@ public final class PreviewTextures {
                 }
             }
             model = new PackModel(images, sky, low.toArray(new BufferedImage[0]), fallback.model);
-        } catch (RuntimeException e) {
+        } catch (RuntimeException | OutOfMemoryError e) {
             Log.LOG.debug("packview: model load failed for {}: {}", pack.getName(), e.toString());
             sky.clear();
             low.clear();
@@ -184,7 +184,7 @@ public final class PreviewTextures {
             if (any && !model.released) {
                 model.skyHigh = high;
             }
-        } catch (RuntimeException e) {
+        } catch (RuntimeException | OutOfMemoryError e) {
             Log.LOG.debug("packview: full sky load failed for {}: {}", pack.getName(), e.toString());
         }
     }
@@ -205,7 +205,7 @@ public final class PreviewTextures {
                 }
             }
             model = new PackModel(images, Collections.<SkyLayer>emptyList(), new BufferedImage[0], null);
-        } catch (RuntimeException e) {
+        } catch (RuntimeException | OutOfMemoryError e) {
             Log.LOG.debug("packview: vanilla model load failed: {}", e.toString());
             model = new PackModel(Collections.emptyMap(), Collections.<SkyLayer>emptyList(), new BufferedImage[0],
                     null);
