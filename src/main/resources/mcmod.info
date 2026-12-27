@@ -2,7 +2,7 @@
   {
     "modid": "${modid}",
     "name": "packview",
-    "description": "Search, filter chips and resolution labels for the resource packs screen.",
+    "description": "A faster resource packs screen with search, folders, favorites, a color wheel and a preview of each pack on your player.",
     "version": "${version}",
     "mcversion": "${mcversion}",
     "url": "",
