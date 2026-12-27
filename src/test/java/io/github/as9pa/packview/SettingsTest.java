@@ -5,6 +5,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assume.assumeTrue;
 
 import java.io.File;
 import java.io.IOException;
@@ -76,6 +77,40 @@ public class SettingsTest {
         assertDefaults(Settings.load(json()));
         writeJson("[1, 2, 3]");
         assertDefaults(Settings.load(json()));
+    }
+
+    @Test
+    public void damagedFileIsKeptWhenSettingsAreSavedAgain() throws IOException {
+        File bad = new File(json().getPath() + ".bad");
+        File bad2 = new File(json().getPath() + ".bad2");
+        writeJson("{\"favorites\": [\"a.zip\"], ");
+        Settings s = Settings.load(json());
+        s.toggleFavorite("b.zip");
+        s.save(json());
+        assertEquals("{\"favorites\": [\"a.zip\"], ", read(bad));
+        assertTrue(Settings.load(json()).isFavorite("b.zip"));
+
+        // A second damaged file does not replace the first one kept.
+        writeJson("[]");
+        Settings.load(json());
+        assertEquals("{\"favorites\": [\"a.zip\"], ", read(bad));
+        assertEquals("[]", read(bad2));
+    }
+
+    @Test
+    public void fileThatCannotBeReadIsNotOverwritten() throws IOException {
+        writeJson("{\"favorites\": [\"a.zip\"]}");
+        assumeTrue(json().setReadable(false) && !json().canRead());
+        Settings s = Settings.load(json());
+        s.toggleFavorite("b.zip");
+        s.save(json());
+        assertTrue(json().setReadable(true));
+        assertEquals("{\"favorites\": [\"a.zip\"]}", read(json()));
+        assertFalse(new File(json().getPath() + ".bad").exists());
+    }
+
+    private static String read(File file) throws IOException {
+        return new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);
     }
 
     @Test

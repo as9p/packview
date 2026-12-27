@@ -6,7 +6,7 @@ import java.util.List;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiScreen;
 
-/** One ON/OFF toggle per setting. Done saves and returns to the parent screen. */
+/** One ON/OFF toggle per setting. Closing it, with Done or Esc, saves. */
 public class SettingsScreen extends GuiScreen {
     private static final int DONE_ID = 100;
     /** In two columns the original switches go left and the player preview switches right. */
@@ -46,7 +46,6 @@ public class SettingsScreen extends GuiScreen {
     @Override
     protected void actionPerformed(GuiButton button) {
         if (button.id == DONE_ID) {
-            Settings.saveNow();
             mc.displayGuiScreen(parent);
             return;
         }
@@ -56,6 +55,11 @@ public class SettingsScreen extends GuiScreen {
             sw.set(s, !sw.get(s));
             button.displayString = label(button.id);
         }
+    }
+
+    @Override
+    public void onGuiClosed() {
+        Settings.saveNow();
     }
 
     @Override

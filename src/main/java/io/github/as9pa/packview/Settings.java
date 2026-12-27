@@ -3,6 +3,7 @@ package io.github.as9pa.packview;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
+import com.google.gson.JsonIOException;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
@@ -28,7 +29,8 @@ import java.util.function.Predicate;
 
 /**
  * User settings, stored as config/packview/settings.json.
- * Loading never throws: a missing file, bad JSON or a missing or malformed key falls back to the default.
+ * Loading never throws: a missing file, bad JSON or a missing or malformed key falls back to the default. A file that
+ * is not usable JSON is moved aside to settings.json.bad first, so the next save cannot wipe what was in it.
  */
 public final class Settings {
     public static final String FILE_NAME = "settings.json";
@@ -57,6 +59,8 @@ public final class Settings {
     public Set<String> favorites = new LinkedHashSet<>();
     /** Bumped on every favorite toggle, so the pack list can tell its order is stale. Not saved. */
     private int favoritesRevision;
+    /** The file on disk could not be read or moved aside, so saving would destroy it. Lasts until the game restarts. */
+    private boolean keepFile;
 
     public static final List<String> ARMORS = Collections.unmodifiableList(Arrays.asList(
             "leather", "chainmail", "iron", "gold", "diamond"));
@@ -160,8 +164,13 @@ public final class Settings {
         JsonObject root;
         try (Reader r = new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8)) {
             root = new JsonParser().parse(r).getAsJsonObject();
-        } catch (IOException | RuntimeException e) {
-            Log.LOG.info("packview: ignoring unreadable {}: {}", file, e.toString());
+        } catch (IOException | JsonIOException e) {
+            // The disk failed, not the content: leave the file alone.
+            s.keepFile = true;
+            Log.LOG.warn("packview: could not read {}, using defaults and not saving this session: {}", file, e.toString());
+            return s;
+        } catch (RuntimeException e) {
+            s.keepFile = !moveAside(file, e);
             return s;
         }
         s.packPreviews = bool(root, "packPreviews", s.packPreviews);
@@ -201,8 +210,29 @@ public final class Settings {
         return s;
     }
 
-    /** Writes via a temp file and rename. Never throws. */
+    /** Renames a file that is not usable JSON to the first free .bad name. False when it is still in place. */
+    private static boolean moveAside(File file, RuntimeException why) {
+        File bad = new File(file.getPath() + ".bad");
+        for (int n = 2; bad.exists(); n++) {
+            bad = new File(file.getPath() + ".bad" + n);
+        }
+        try {
+            Files.move(file.toPath(), bad.toPath());
+            Log.LOG.warn("packview: {} is damaged, using defaults; the old file is kept as {}: {}", file, bad.getName(),
+                    why.toString());
+            return true;
+        } catch (IOException | RuntimeException e) {
+            Log.LOG.warn("packview: {} is damaged and could not be moved aside, not saving this session: {}", file,
+                    e.toString());
+            return false;
+        }
+    }
+
+    /** Writes via a temp file and rename, unless that would destroy a file {@link #load} could not read. Never throws. */
     public void save(File file) {
+        if (keepFile) {
+            return;
+        }
         JsonObject root = new JsonObject();
         root.addProperty("packPreviews", packPreviews);
         root.addProperty("transparentBackground", transparentBackground);
