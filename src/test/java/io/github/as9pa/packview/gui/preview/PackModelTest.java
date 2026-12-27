@@ -42,16 +42,6 @@ public class PackModelTest {
     }
 
     @Test
-    public void tintMultipliesColorAndKeepsAlpha() {
-        int[] px = {0xFFFFFFFF, 0x80000000, 0x40808080};
-        PackModel.tint(px, 0xA06540);
-        assertEquals(0xFFA06540, px[0]);
-        assertEquals(0x80000000, px[1]);
-        // 0x80 * 0xA0 / 255 = 80.3, 0x80 * 0x65 / 255 = 50.7, 0x80 * 0x40 / 255 = 32.1
-        assertEquals(0x40503320, px[2]);
-    }
-
-    @Test
     public void opaqueBoundsTrimToDrawnPixels() {
         assertArrayEquals(new int[] {3, 2, 1, 1}, PackModel.opaqueBounds(texture(16, 16, 3, 2), 16, 16));
         assertArrayEquals(new int[] {1, 4, 10, 7},

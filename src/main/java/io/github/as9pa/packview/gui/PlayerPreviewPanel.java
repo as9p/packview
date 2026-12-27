@@ -285,10 +285,6 @@ public final class PlayerPreviewPanel extends Gui {
         return wide && PackView.settings().playerPreview;
     }
 
-    public boolean contains(int mouseX, int mouseY) {
-        return mouseX >= x && mouseX < x + width && mouseY >= y && mouseY < y + height;
-    }
-
     /**
      * {@code screenPartial} is unused: it stays frozen while the game is paused, and the Resource Packs screen is
      * often opened from the pause menu, so the panel times its partial tick from its own ticks instead.

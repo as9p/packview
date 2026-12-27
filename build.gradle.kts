@@ -8,7 +8,6 @@ plugins {
     id("com.github.johnrengelman.shadow") version "8.1.1"
 }
 
-val baseGroup: String by project
 val mcVersion: String by project
 val version: String by project
 val modid: String by project

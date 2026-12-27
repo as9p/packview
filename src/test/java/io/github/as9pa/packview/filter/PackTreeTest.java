@@ -13,11 +13,11 @@ import org.junit.Test;
 
 public class PackTreeTest {
     private static PackTree.Item item(String path) {
-        return new PackTree.Item(path, true, 0, false);
+        return new PackTree.Item(path, true, false);
     }
 
-    private static PackTree.Item item(String path, boolean visible, double sortKey, boolean selected) {
-        return new PackTree.Item(path, visible, sortKey, selected);
+    private static PackTree.Item item(String path, boolean visible, boolean selected) {
+        return new PackTree.Item(path, visible, selected);
     }
 
     private static Set<String> open(String... paths) {
@@ -25,7 +25,7 @@ public class PackTreeTest {
     }
 
     private static List<PackTree.Row> build(List<PackTree.Item> items, Set<String> openFolders) {
-        return PackTree.build(items, openFolders, false);
+        return PackTree.build(items, openFolders);
     }
 
     /** Folders as "F:path:depth:total:selected:open", packs as "P:index:depth". */
@@ -95,10 +95,10 @@ public class PackTreeTest {
     @Test
     public void countsAreRecursiveAndIncludeSelectedAndHidden() {
         List<PackTree.Item> items = Arrays.asList(
-                item("a/x.zip", true, 0, false),
-                item("a/b/y.zip", false, 0, true),
-                item("a/b/z.zip", true, 0, true),
-                item("a/b/c/q.zip", true, 0, false));
+                item("a/x.zip", true, false),
+                item("a/b/y.zip", false, true),
+                item("a/b/z.zip", true, true),
+                item("a/b/c/q.zip", true, false));
         List<String> rows = describe(build(items, open("a", "a/b", "a/b/c")));
         assertEquals(Arrays.asList(
                 "F:a:0:4:2:o",
@@ -119,24 +119,12 @@ public class PackTreeTest {
     @Test
     public void foldersWithoutVisibleDescendantAreHidden() {
         List<PackTree.Item> items = Arrays.asList(
-                item("a/x.zip", false, 0, false),
-                item("a/b/y.zip", false, 0, false),
-                item("c/z.zip", true, 0, false),
-                item("c/d/w.zip", false, 0, false),
-                item("top.zip", false, 0, false));
+                item("a/x.zip", false, false),
+                item("a/b/y.zip", false, false),
+                item("c/z.zip", true, false),
+                item("c/d/w.zip", false, false),
+                item("top.zip", false, false));
         assertEquals(Arrays.asList("F:c:0:2:0:o", "P:2:1"), describe(build(items, open("a", "a/b", "c", "c/d"))));
-    }
-
-    @Test
-    public void colorSortOrdersPacksByKeyDescendingInsideEachFolder() {
-        List<PackTree.Item> items = Arrays.asList(
-                item("a/p.zip", true, 0.2, false),
-                item("a/q.zip", true, 0.9, false),
-                item("r.zip", true, 0.1, false),
-                item("s.zip", true, 0.5, false),
-                item("t.zip", true, 0.5, false));
-        List<PackTree.Row> rows = PackTree.build(items, open("a"), true);
-        assertEquals(Arrays.asList("F:a:0:2:0:o", "P:1:1", "P:0:1", "P:3:0", "P:4:0", "P:2:0"), describe(rows));
     }
 
     @Test
@@ -152,7 +140,7 @@ public class PackTreeTest {
     }
 
     private static PackTree.Item fav(String path) {
-        return new PackTree.Item(path, true, 0, false, true);
+        return new PackTree.Item(path, true, false, true);
     }
 
     @Test
@@ -179,16 +167,16 @@ public class PackTreeTest {
 
     @Test
     public void hiddenFavoriteIsNotShown() {
-        List<PackTree.Item> items = Arrays.asList(new PackTree.Item("x.zip", false, 0, false, true), item("y.zip"));
+        List<PackTree.Item> items = Arrays.asList(new PackTree.Item("x.zip", false, false, true), item("y.zip"));
         assertEquals(Arrays.asList("P:1:0"), describe(build(items, open())));
     }
 
     @Test
     public void noFavoritesLeavesOrderUnchanged() {
         List<PackTree.Item> plain = Arrays.asList(item("b.zip"), item("a/x.zip"), item("c.zip"), item("a/b/y.zip"));
-        List<PackTree.Item> flagged = Arrays.asList(new PackTree.Item("b.zip", true, 0, false, false),
-                new PackTree.Item("a/x.zip", true, 0, false, false), new PackTree.Item("c.zip", true, 0, false, false),
-                new PackTree.Item("a/b/y.zip", true, 0, false, false));
+        List<PackTree.Item> flagged = Arrays.asList(new PackTree.Item("b.zip", true, false, false),
+                new PackTree.Item("a/x.zip", true, false, false), new PackTree.Item("c.zip", true, false, false),
+                new PackTree.Item("a/b/y.zip", true, false, false));
         assertEquals(Arrays.asList("F:a:0:2:0:o", "F:a/b:1:1:0:o", "P:3:2", "P:1:1", "P:0:0", "P:2:0"),
                 describe(build(plain, open("a", "a/b"))));
         assertEquals(describe(build(plain, open("a", "a/b"))), describe(build(flagged, open("a", "a/b"))));

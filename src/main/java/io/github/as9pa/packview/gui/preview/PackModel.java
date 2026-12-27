@@ -2,6 +2,7 @@ package io.github.as9pa.packview.gui.preview;
 
 import io.github.as9pa.packview.Log;
 import io.github.as9pa.packview.filter.ModelSpec;
+import io.github.as9pa.packview.filter.PotionIcon;
 import io.github.as9pa.packview.filter.SkyLayer;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
@@ -285,24 +286,10 @@ public final class PackModel {
         int w = img.getWidth();
         int h = img.getHeight();
         int[] argb = pixels(img);
-        tint(argb, rgb);
+        PotionIcon.tint(argb, rgb);
         BufferedImage out = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
         out.setRGB(0, 0, w, h, argb, 0, w);
         return out;
-    }
-
-    /** Multiplies each pixel's color channels by {@code rgb} like a GL color tint, rounded; alpha is kept. */
-    static void tint(int[] argb, int rgb) {
-        int tr = (rgb >> 16) & 0xFF;
-        int tg = (rgb >> 8) & 0xFF;
-        int tb = rgb & 0xFF;
-        for (int i = 0; i < argb.length; i++) {
-            int c = argb[i];
-            int r = (((c >> 16) & 0xFF) * tr + 127) / 255;
-            int g = (((c >> 8) & 0xFF) * tg + 127) / 255;
-            int b = ((c & 0xFF) * tb + 127) / 255;
-            argb[i] = (c & 0xFF000000) | (r << 16) | (g << 8) | b;
-        }
     }
 
     /**

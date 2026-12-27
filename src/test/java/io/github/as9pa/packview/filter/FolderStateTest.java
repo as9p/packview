@@ -26,7 +26,7 @@ public class FolderStateTest {
         FolderState state = new FolderState(saved);
         state.toggle("a", true);
         java.util.List<PackTree.Row> rows = PackTree.build(
-                Arrays.asList(new PackTree.Item("a/x.zip", true, 0, false)), state.openFolders(), false);
+                Arrays.asList(new PackTree.Item("a/x.zip", true, false)), state.openFolders());
         assertEquals(1, rows.size());
         assertFalse(((PackTree.Folder) rows.get(0)).open);
     }

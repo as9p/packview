@@ -38,10 +38,6 @@ public final class FolderRowEntry extends ResourcePackListEntry {
         this.name = slash < 0 ? path : path.substring(slash + 1);
     }
 
-    public String path() {
-        return path;
-    }
-
     /** Copies name, counts, open state and depth from a freshly built tree row. */
     public void update(PackTree.Folder folder) {
         name = folder.name;

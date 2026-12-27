@@ -22,18 +22,16 @@ public final class PackTree {
     public static final class Item {
         public final String relPath;
         public final boolean visible;
-        public final double sortKey;
         public final boolean selected;
         public final boolean favorite;
 
-        public Item(String relPath, boolean visible, double sortKey, boolean selected) {
-            this(relPath, visible, sortKey, selected, false);
+        public Item(String relPath, boolean visible, boolean selected) {
+            this(relPath, visible, selected, false);
         }
 
-        public Item(String relPath, boolean visible, double sortKey, boolean selected, boolean favorite) {
+        public Item(String relPath, boolean visible, boolean selected, boolean favorite) {
             this.relPath = relPath;
             this.visible = visible;
-            this.sortKey = sortKey;
             this.selected = selected;
             this.favorite = favorite;
         }
@@ -100,10 +98,10 @@ public final class PackTree {
 
     /**
      * Lays out the rows. A folder is open when {@code openFolders} holds its path. Folders with no
-     * visible pack beneath are left out. With {@code sortByKey} the packs in each folder go by sortKey
-     * descending, else in source order. Favorite packs come first in each folder, before its subfolders.
+     * visible pack beneath are left out. The packs in each folder keep source order, except that favorites
+     * come first, before its subfolders.
      */
-    public static List<Row> build(List<Item> items, Set<String> openFolders, boolean sortByKey) {
+    public static List<Row> build(List<Item> items, Set<String> openFolders) {
         Node root = new Node("", "");
         for (int i = 0; i < items.size(); i++) {
             Item item = items.get(i);
@@ -125,7 +123,7 @@ public final class PackTree {
             node.packs.add(i);
         }
         List<Row> rows = new ArrayList<Row>();
-        emit(root, 0, items, openFolders, sortByKey, rows);
+        emit(root, 0, items, openFolders, rows);
         return rows;
     }
 
@@ -139,20 +137,9 @@ public final class PackTree {
         }
     }
 
-    private static void emit(Node node, int depth, final List<Item> items, Set<String> openFolders, boolean sortByKey,
-            List<Row> rows) {
-        List<Integer> packs = new ArrayList<Integer>(node.packs);
-        if (sortByKey) {
-            // Stable, so equal keys keep source order.
-            Collections.sort(packs, new Comparator<Integer>() {
-                @Override
-                public int compare(Integer a, Integer b) {
-                    return Double.compare(items.get(b).sortKey, items.get(a).sortKey);
-                }
-            });
-        }
+    private static void emit(Node node, int depth, List<Item> items, Set<String> openFolders, List<Row> rows) {
         // Favorites lead the level, above its subfolders; the rest keep their place after the subfolders.
-        for (Integer index : packs) {
+        for (Integer index : node.packs) {
             Item item = items.get(index);
             if (item.visible && item.favorite) {
                 rows.add(new Pack(index, depth));
@@ -167,10 +154,10 @@ public final class PackTree {
             boolean open = openFolders.contains(folder.path);
             rows.add(new Folder(folder.path, folder.name, depth, folder.total, folder.selected, open));
             if (open) {
-                emit(folder, depth + 1, items, openFolders, sortByKey, rows);
+                emit(folder, depth + 1, items, openFolders, rows);
             }
         }
-        for (Integer index : packs) {
+        for (Integer index : node.packs) {
             Item item = items.get(index);
             if (item.visible && !item.favorite) {
                 rows.add(new Pack(index, depth));
