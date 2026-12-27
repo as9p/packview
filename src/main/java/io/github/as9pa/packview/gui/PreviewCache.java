@@ -190,7 +190,7 @@ public final class PreviewCache {
 
     private static void release(Slot slot) {
         if (slot.preview != null) {
-            Minecraft.getMinecraft().getTextureManager().deleteTexture(slot.preview.texture);
+            Textures.free(Minecraft.getMinecraft().getTextureManager(), slot.preview.texture);
             slot.preview = null;
         }
         slot.atlas = null;

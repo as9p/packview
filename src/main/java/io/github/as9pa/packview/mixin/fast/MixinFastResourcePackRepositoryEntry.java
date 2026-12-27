@@ -3,6 +3,7 @@ package io.github.as9pa.packview.mixin.fast;
 import io.github.as9pa.packview.fast.FastEntryExtension;
 import io.github.as9pa.packview.fast.PackKey;
 import io.github.as9pa.packview.fast.icon.IconLoader;
+import io.github.as9pa.packview.gui.Textures;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import net.minecraft.client.renderer.texture.TextureManager;
@@ -63,7 +64,7 @@ public abstract class MixinFastResourcePackRepositoryEntry implements FastEntryE
         packview$fastPendingIcon = null;
         texturePackIcon = ready;
         if (locationTexturePackIcon != null) {
-            textureManager.deleteTexture(locationTexturePackIcon);
+            Textures.free(textureManager, locationTexturePackIcon);
             locationTexturePackIcon = null;
         }
     }
