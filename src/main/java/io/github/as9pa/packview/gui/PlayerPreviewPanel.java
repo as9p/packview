@@ -819,6 +819,11 @@ public final class PlayerPreviewPanel extends Gui {
         return true;
     }
 
+    /** True while a left press that began on the model is held. */
+    public boolean pressed() {
+        return visible() && pressed;
+    }
+
     /** The right button went down anywhere on the screen: use the held item. */
     public void rightPressed() {
         if (visible()) {
