@@ -52,7 +52,7 @@ public final class PackScan {
                         colors = hit.colors;
                     } else {
                         r = ResolutionScanner.scanOrNull(pack);
-                        colors = ColorScanner.scanOrNull(pack);
+                        colors = colors(pack);
                         if (key != null && r != null && colors != null) {
                             c.put(key, r, colors);
                             scheduleFlush(c);
@@ -61,7 +61,7 @@ public final class PackScan {
                         colors = colors == null ? PackColors.NONE : colors;
                     }
                 } catch (RuntimeException | OutOfMemoryError e) {
-                    // One huge texture must not leave the pack unscanned: the color filter waits for every pack.
+                    // The color filter waits for every pack, so a failed one must report too.
                     Log.LOG.debug("packview: scan failed for {}: {}", pack.getName(), e.toString());
                     r = PackResolution.UNKNOWN;
                     colors = PackColors.NONE;
@@ -71,6 +71,16 @@ public final class PackScan {
                 sink.acceptResolution(r);
             }
         });
+    }
+
+    /** Null when they could not be read; one huge texture must not cost the pack its resolution as well. */
+    private static PackColors colors(File pack) {
+        try {
+            return ColorScanner.scanOrNull(pack);
+        } catch (OutOfMemoryError e) {
+            Log.LOG.debug("packview: color scan ran out of memory for {}", pack.getName());
+            return null;
+        }
     }
 
     private static void scheduleFlush(final PackCache c) {
