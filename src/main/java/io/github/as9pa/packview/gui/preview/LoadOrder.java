@@ -22,11 +22,18 @@ final class LoadOrder {
     }
 
     /** Any thread. */
-    void add(Kind kind, Runnable work) {
-        thread.execute(new Task(kind, count.getAndIncrement(), work));
+    Task add(Kind kind, Runnable work) {
+        Task task = new Task(kind, count.getAndIncrement(), work);
+        thread.execute(task);
+        return task;
     }
 
-    private static final class Task implements Runnable, Comparable<Task> {
+    /** Makes a waiting task the newest of its kind and returns it as queued now. One that already began stays as is. */
+    Task again(Task task) {
+        return thread.getQueue().remove(task) ? add(task.kind, task.work) : task;
+    }
+
+    static final class Task implements Runnable, Comparable<Task> {
         private final Kind kind;
         private final long number;
         private final Runnable work;

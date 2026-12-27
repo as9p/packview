@@ -45,6 +45,9 @@ public final class PreviewTextures {
     /** Access-ordered so the first entry is the least recently hovered. */
     private static final LinkedHashMap<File, Slot> CACHE = new LinkedHashMap<>(16, 0.75f, true);
 
+    /** The pack asked for last. */
+    private static Slot latest;
+
     /** The vanilla model; never evicted, dropped by {@link #clear()}. */
     private static Slot defaults;
 
@@ -55,6 +58,8 @@ public final class PreviewTextures {
         volatile PackModel model;
         /** Set by the client thread when evicted or cleared; the loader skips work for it. */
         volatile boolean dropped;
+        /** The pack's load, for the client thread; null for the vanilla model. */
+        LoadOrder.Task load;
     }
 
     /**
@@ -69,9 +74,11 @@ public final class PreviewTextures {
             CACHE.put(pack, slot);
             evict();
             Slot target = slot;
-            LOADER.add(LoadOrder.Kind.PACK, () -> load(pack, fallback, target));
-            return null;
+            slot.load = LOADER.add(LoadOrder.Kind.PACK, () -> load(pack, fallback, target));
+        } else if (slot != latest && slot.model == null) {
+            slot.load = LOADER.again(slot.load);   // the mouse came back to it
         }
+        latest = slot;
         return slot.model;
     }
 
@@ -89,6 +96,7 @@ public final class PreviewTextures {
             release(slot);
         }
         CACHE.clear();
+        latest = null;
         if (defaults != null) {
             release(defaults);
             defaults = null;
