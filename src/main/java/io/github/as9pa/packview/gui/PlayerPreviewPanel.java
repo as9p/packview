@@ -916,6 +916,7 @@ public final class PlayerPreviewPanel extends Gui {
         }
         ticks++;
         sounds.setEnabled(PackView.settings().previewSounds);
+        sounds.tick();
         sim.tick();
         subTick.tick(System.nanoTime());
         if (hasLast && lastFile != null && !lastFile.exists()) {

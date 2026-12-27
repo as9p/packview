@@ -19,6 +19,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.concurrent.CountDownLatch;
 import java.util.function.Function;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
@@ -321,6 +322,81 @@ public class PreviewSoundsTest {
         assertTrue(out.ids.isEmpty());
         assertEquals(0, s.zipOpens);
         assertTrue(vanillaReads.isEmpty());
+    }
+
+    private static void ticks(PreviewSounds s, int n) {
+        for (int i = 0; i < n; i++) {
+            s.tick();
+        }
+    }
+
+    @Test
+    public void readsAPackAheadOnceItStaysChosen() throws Exception {
+        PreviewSounds s = sounds();
+        File a = zip("ahead.zip", HIT1, "pack-hit1", BOW, "pack-bow");
+        s.setPack(a);
+        ticks(s, PreviewSounds.SETTLE_TICKS - 1);
+        assertEquals(0, s.zipOpens);
+        ticks(s, 20);
+        assertEquals("read once", 1, s.zipOpens);
+        assertTrue(out.ids.isEmpty());
+        PreviewSounds.READER.submit(() -> { }).get();   // the read is done, so it is not taken back
+
+        s.play(PreviewSound.HURT, 1f, 1f);
+        s.play(PreviewSound.BOW, 1f, 1f);
+        ticks(s, 20);
+        assertEquals(Arrays.asList("pack-hit1", "pack-bow"), out.bytes);
+        assertEquals("playing did not read it again", 1, s.zipOpens);
+    }
+
+    @Test
+    public void passedAndMutedPacksAreNotReadAhead() throws Exception {
+        PreviewSounds s = sounds();
+        for (int i = 0; i < 5; i++) {
+            s.setPack(zip("passed" + i + ".zip", HIT1, "x"));
+            ticks(s, PreviewSounds.SETTLE_TICKS - 1);
+        }
+        s.setEnabled(false);
+        ticks(s, 20);
+        assertEquals(0, s.zipOpens);
+    }
+
+    @Test
+    public void aPackReadAheadIsNotPlayedForAnother() throws Exception {
+        PreviewSounds s = sounds();
+        s.setPack(zip("one.zip", HIT1, "one"));
+        ticks(s, PreviewSounds.SETTLE_TICKS);
+        s.setPack(zip("two.zip", HIT1, "two"));
+        s.play(PreviewSound.HURT, 1f, 1f);
+        assertEquals("two", out.lastBytes());
+
+        s.close();
+        s.play(PreviewSound.HURT, 1f, 1f);
+        assertEquals("two", out.lastBytes());
+    }
+
+    @Test(timeout = 10000)
+    public void aReadStuckBehindAnotherPackIsNotWaitedFor() throws Exception {
+        CountDownLatch started = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        PreviewSounds.READER.execute(() -> {
+            started.countDown();
+            try {
+                release.await();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        });
+        try {
+            started.await();
+            PreviewSounds s = sounds();
+            s.setPack(zip("behind.zip", HIT1, "behind"));
+            ticks(s, PreviewSounds.SETTLE_TICKS);
+            s.play(PreviewSound.HURT, 1f, 1f);
+            assertEquals("behind", out.lastBytes());
+        } finally {
+            release.countDown();
+        }
     }
 
     @Test
